@@ -177,7 +177,12 @@ form_time(Year-Month-Day, Dt) :-
 form_time(gregorian(Year, Month, Day), Dt) :-
     gregorian(Year, Month, Day),
     datetime(Dt, MJD, _Nano),
-    E #= 4 * ((194800*MJD+467785976025)//194796) + 3,
+    % Exact Gregorian century correction (Richards' algorithm, J = MJD+2400001).
+    % Floor divisions are written as linear inequalities, which clpfd propagates better than //.
+    N #= 4*MJD + 9874281,
+    Cent*146097 #=< N, N #< (Cent+1)*146097,  % Cent #= N // 146097
+    Q*4 #=< 3*Cent, 3*Cent #< (Q+1)*4,  % Q #= (3*Cent) // 4
+    E #= 4*(MJD + 2401364 + Q) + 3,
     H #= mod(E, 1461)//4*5 + 2,
     Day #= mod(H, 153)//5 + 1,
     Month #= mod(H//153+2, 12) + 1,
